@@ -20,6 +20,7 @@ public class HotelBookingGUI extends JFrame {
     private final HotelManager hotelManager;
     private final BookingExecutorManager executorManager;
     private HousekeepingThread housekeepingThread;
+    private final Timer threadStateTimer;
 
     private final DefaultTableModel tableModel;
     private final JTable roomTable;
@@ -56,9 +57,10 @@ public class HotelBookingGUI extends JFrame {
         statsLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
         statsLabel.setForeground(new Color(148, 163, 184));
 
-        housekeepingStatusLabel = new JLabel("Housekeeping: RUNNING");
+        housekeepingStatusLabel = new JLabel("Housekeeping State: NEW");
         housekeepingStatusLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
         housekeepingStatusLabel.setForeground(new Color(74, 222, 128));
+        housekeepingStatusLabel.setToolTipText("Live Java Thread.State of HousekeepingThread (e.g. RUNNABLE, TIMED_WAITING, TERMINATED)");
 
         JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
         rightHeader.setOpaque(false);
@@ -199,6 +201,9 @@ public class HotelBookingGUI extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                if (threadStateTimer != null) {
+                    threadStateTimer.stop();
+                }
                 if (housekeepingThread != null && housekeepingThread.isAlive()) {
                     housekeepingThread.interrupt();
                 }
@@ -209,6 +214,11 @@ public class HotelBookingGUI extends JFrame {
 
         refreshRoomTable();
         startHousekeepingService();
+
+        // Poll Thread.getState() every 250ms to show live Thread lifecycle state
+        threadStateTimer = new Timer(250, e -> updateHousekeepingStateLabel());
+        threadStateTimer.start();
+        updateHousekeepingStateLabel();
     }
 
     private JButton createStyledButton(String text, Color bg, Color fg, String tooltip) {
@@ -229,21 +239,36 @@ public class HotelBookingGUI extends JFrame {
     private void startHousekeepingService() {
         housekeepingThread = new HousekeepingThread(hotelManager, 3000, this::appendLog);
         housekeepingThread.start();
-        housekeepingStatusLabel.setText("Housekeeping: RUNNING");
-        housekeepingStatusLabel.setForeground(new Color(74, 222, 128));
         toggleHousekeepingBtn.setText("Stop Housekeeping (interrupt)");
         toggleHousekeepingBtn.setBackground(new Color(220, 38, 38));
+        updateHousekeepingStateLabel();
     }
 
     private void handleToggleHousekeeping() {
         if (housekeepingThread != null && housekeepingThread.isAlive()) {
             housekeepingThread.interrupt();
-            housekeepingStatusLabel.setText("Housekeeping: STOPPED");
-            housekeepingStatusLabel.setForeground(new Color(248, 113, 113));
             toggleHousekeepingBtn.setText("Start Housekeeping (start)");
             toggleHousekeepingBtn.setBackground(new Color(22, 163, 74));
+            updateHousekeepingStateLabel();
         } else {
             startHousekeepingService();
+        }
+    }
+
+    private void updateHousekeepingStateLabel() {
+        if (housekeepingThread == null) {
+            housekeepingStatusLabel.setText("Housekeeping State: NONE");
+            housekeepingStatusLabel.setForeground(new Color(148, 163, 184));
+            return;
+        }
+
+        Thread.State state = housekeepingThread.getState();
+        housekeepingStatusLabel.setText("Housekeeping State: " + state);
+        switch (state) {
+            case RUNNABLE -> housekeepingStatusLabel.setForeground(new Color(74, 222, 128));
+            case TIMED_WAITING -> housekeepingStatusLabel.setForeground(new Color(56, 189, 248));
+            case TERMINATED -> housekeepingStatusLabel.setForeground(new Color(248, 113, 113));
+            default -> housekeepingStatusLabel.setForeground(new Color(250, 204, 21));
         }
     }
 
