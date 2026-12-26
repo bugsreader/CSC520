@@ -5,7 +5,7 @@ Sistem tempahan hotel berasaskan **Java Swing GUI** yang menunjukkan konsep *mul
 
 ---
 
-## Panduan Lengkap Untuk Pengguna Baharu (0 Knowledge)
+## Panduan Lengkap Untuk Pengguna
 
 Ikut **3 langkah** di bawah untuk menjalankan sistem ini di komputer yang masih kosong (tiada Java / tiada Git).
 
