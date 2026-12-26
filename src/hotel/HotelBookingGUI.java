@@ -39,7 +39,7 @@ public class HotelBookingGUI extends JFrame {
         this.executorManager = new BookingExecutorManager(hotelManager, this::appendLog);
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setSize(960, 640);
+        setSize(1020, 660);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
 
@@ -102,51 +102,97 @@ public class HotelBookingGUI extends JFrame {
         add(splitPane, BorderLayout.CENTER);
 
         // Bottom Controls Panel
-        JPanel controlsContainer = new JPanel(new GridLayout(2, 1, 6, 6));
-        controlsContainer.setBorder(new EmptyBorder(4, 12, 12, 12));
+        JPanel controlsContainer = new JPanel(new GridLayout(3, 1, 6, 6));
+        controlsContainer.setBorder(new EmptyBorder(6, 12, 12, 12));
 
         // Row 1: Manual Booking & Checkout
         JPanel manualPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        manualPanel.add(new JLabel("Guest Name:"));
+        JLabel guestLabel = new JLabel("Guest Name:");
+        guestLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
+        manualPanel.add(guestLabel);
         guestNameField = new JTextField(14);
+        guestNameField.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        guestNameField.setToolTipText("Enter guest name to book a room manually");
         manualPanel.add(guestNameField);
 
-        manualPanel.add(new JLabel("Room:"));
+        JLabel roomLabel = new JLabel("Room:");
+        roomLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
+        manualPanel.add(roomLabel);
         roomSelector = new JComboBox<>(new String[]{
                 "Any Available", "101", "102", "103", "201", "202", "203", "301", "302"
         });
+        roomSelector.setFont(new Font("SansSerif", Font.PLAIN, 13));
         manualPanel.add(roomSelector);
 
-        JButton bookBtn = new JButton("Book Room (Runnable + join)");
+        JButton bookBtn = createStyledButton(
+                "Book Room (Runnable + join)",
+                new Color(22, 163, 74),
+                Color.WHITE,
+                "Book selected room on a new Thread using Runnable & Thread.join()"
+        );
         bookBtn.addActionListener(e -> handleManualBooking());
         manualPanel.add(bookBtn);
 
-        JButton checkoutBtn = new JButton("Check-Out Selected Room");
+        JButton checkoutBtn = createStyledButton(
+                "Check-Out Selected Room",
+                new Color(217, 119, 6),
+                Color.WHITE,
+                "Select a BOOKED row in the table above, then click to check out"
+        );
         checkoutBtn.addActionListener(e -> handleCheckOut());
         manualPanel.add(checkoutBtn);
 
         // Row 2: Multithreading Simulation & Housekeeping Controls
         JPanel simPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        runSimulationBtn = new JButton("Run Concurrent Simulation (ExecutorService)");
-        runSimulationBtn.setBackground(new Color(37, 99, 235));
-        runSimulationBtn.setForeground(Color.WHITE);
+        runSimulationBtn = createStyledButton(
+                "Run Concurrent Simulation (ExecutorService)",
+                new Color(37, 99, 235),
+                Color.WHITE,
+                "Simulate 6 guests booking simultaneously using a 4-thread ExecutorService pool"
+        );
         runSimulationBtn.addActionListener(e -> handleRunSimulation());
         simPanel.add(runSimulationBtn);
 
-        toggleHousekeepingBtn = new JButton("Stop Housekeeping (interrupt)");
+        toggleHousekeepingBtn = createStyledButton(
+                "Stop Housekeeping (interrupt)",
+                new Color(220, 38, 38),
+                Color.WHITE,
+                "Start or interrupt the background HousekeepingThread"
+        );
         toggleHousekeepingBtn.addActionListener(e -> handleToggleHousekeeping());
         simPanel.add(toggleHousekeepingBtn);
 
-        JButton resetBtn = new JButton("Reset All Rooms");
+        JButton resetBtn = createStyledButton(
+                "Reset All Rooms",
+                new Color(71, 85, 105),
+                Color.WHITE,
+                "Reset all rooms back to AVAILABLE"
+        );
         resetBtn.addActionListener(e -> hotelManager.resetAllRooms("GUI-User"));
         simPanel.add(resetBtn);
 
-        JButton clearLogBtn = new JButton("Clear Log");
+        JButton clearLogBtn = createStyledButton(
+                "Clear Log",
+                new Color(100, 116, 139),
+                Color.WHITE,
+                "Clear the Thread Activity Log above"
+        );
         clearLogBtn.addActionListener(e -> logArea.setText(""));
         simPanel.add(clearLogBtn);
 
+        // Row 3: Quick User Guide Hint
+        JPanel tipPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        JLabel tipLabel = new JLabel(
+                "Tip: Enter a guest name & click 'Book Room', select a BOOKED row to 'Check-Out', "
+                        + "or click 'Run Concurrent Simulation' to see 6 threads compete for rooms."
+        );
+        tipLabel.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        tipLabel.setForeground(new Color(71, 85, 105));
+        tipPanel.add(tipLabel);
+
         controlsContainer.add(manualPanel);
         controlsContainer.add(simPanel);
+        controlsContainer.add(tipPanel);
         add(controlsContainer, BorderLayout.SOUTH);
 
         // Handle clean shutdown when closing the window
@@ -165,12 +211,28 @@ public class HotelBookingGUI extends JFrame {
         startHousekeepingService();
     }
 
+    private JButton createStyledButton(String text, Color bg, Color fg, String tooltip) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btn.setBackground(bg);
+        btn.setForeground(fg);
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setBorder(new EmptyBorder(8, 14, 8, 14));
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setToolTipText(tooltip);
+        return btn;
+    }
+
     private void startHousekeepingService() {
         housekeepingThread = new HousekeepingThread(hotelManager, 3000, this::appendLog);
         housekeepingThread.start();
         housekeepingStatusLabel.setText("Housekeeping: RUNNING");
         housekeepingStatusLabel.setForeground(new Color(74, 222, 128));
         toggleHousekeepingBtn.setText("Stop Housekeeping (interrupt)");
+        toggleHousekeepingBtn.setBackground(new Color(220, 38, 38));
     }
 
     private void handleToggleHousekeeping() {
@@ -179,6 +241,7 @@ public class HotelBookingGUI extends JFrame {
             housekeepingStatusLabel.setText("Housekeeping: STOPPED");
             housekeepingStatusLabel.setForeground(new Color(248, 113, 113));
             toggleHousekeepingBtn.setText("Start Housekeeping (start)");
+            toggleHousekeepingBtn.setBackground(new Color(22, 163, 74));
         } else {
             startHousekeepingService();
         }
